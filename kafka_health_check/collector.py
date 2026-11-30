@@ -9,7 +9,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from confluent_kafka import ConsumerGroupTopicPartitions, TopicPartition
-from confluent_kafka.admin import AdminClient, ConfigResource, OffsetSpec, ResourceType
+from confluent_kafka.admin import (
+    AdminClient,
+    ConfigResource,
+    ConfigSource,
+    OffsetSpec,
+    ResourceType,
+)
 
 from .models import (
     ClusterSnapshot,
@@ -59,10 +65,7 @@ def collect(conf: dict[str, str], timeout: float = 15.0, include_groups: bool = 
     for topic in topics:
         entries = topic_configs.get(topic.name, {})
         topic.config = {k: e.value for k, e in entries.items() if e.value is not None}
-        topic.overrides = {
-            k for k, e in entries.items()
-            if getattr(e.source, "name", "") == "DYNAMIC_TOPIC_CONFIG"
-        }
+        topic.overrides = {k for k, e in entries.items() if _is_topic_override(e)}
 
     broker_configs: dict[int, dict[str, str]] = {}
     for broker_id in sorted(brokers):
@@ -88,6 +91,14 @@ def collect(conf: dict[str, str], timeout: float = 15.0, include_groups: bool = 
         collection_errors=errors,
         collected_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
     )
+
+
+def _is_topic_override(entry) -> bool:
+    # ConfigEntry.source is a plain int in confluent-kafka, not a ConfigSource member.
+    try:
+        return ConfigSource(entry.source) == ConfigSource.DYNAMIC_TOPIC_CONFIG
+    except ValueError:
+        return False
 
 
 def _describe_configs(admin, resources, timeout, errors) -> dict:

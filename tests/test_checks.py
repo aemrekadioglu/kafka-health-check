@@ -81,6 +81,21 @@ def test_below_min_isr_is_critical_and_not_double_reported():
     assert "under-replicated" not in ids(findings)
 
 
+def test_broker_down_is_detected():
+    snap = healthy_snapshot()
+    del snap.brokers[3]
+    del snap.broker_configs[3]
+    for p in snap.all_partitions():
+        p.isr = [r for r in p.isr if r != 3]
+        if p.leader == 3:
+            p.leader = p.isr[0]
+    findings = run_checks(snap)
+    missing = [f for f in findings if f.check_id == "missing-brokers"]
+    assert len(missing) == 1
+    assert missing[0].severity == Severity.CRITICAL
+    assert missing[0].resource == "brokers:3"
+
+
 def test_rf1_topic_is_warning():
     snap = healthy_snapshot()
     snap.topics.append(balanced_topic("payments", partitions=3, rf=1, min_isr="1"))
@@ -92,7 +107,8 @@ def test_min_isr_greater_than_rf_is_critical():
     snap = healthy_snapshot()
     snap.topic("orders").config["min.insync.replicas"] = "4"
     findings = run_checks(snap)
-    assert "min-isr-config" in ids(findings, Severity.CRITICAL)
+    assert ids(findings) == ["min-isr-config"]  # root cause reported once, not twice
+    assert findings[0].severity == Severity.CRITICAL
 
 
 def test_min_isr_equal_to_rf_is_warning():

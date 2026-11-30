@@ -45,10 +45,12 @@ def check(fn: CheckFn) -> CheckFn:
 
 def run_checks(snapshot: ClusterSnapshot, thresholds: Thresholds | None = None) -> list[Finding]:
     thresholds = thresholds or Thresholds()
-    findings: list[Finding] = []
-    for fn in CHECKS:
-        findings.extend(fn(snapshot, thresholds))
-    return sorted(findings, key=lambda f: (f.severity.rank, f.check_id, f.resource))
+    findings: list[tuple[int, Finding]] = []
+    for order, fn in enumerate(CHECKS):
+        findings.extend((order, f) for f in fn(snapshot, thresholds))
+    # Most severe first; within a severity, root causes (registered first) before symptoms.
+    findings.sort(key=lambda item: (item[1].severity.rank, item[0], item[1].resource))
+    return [f for _, f in findings]
 
 
 def _ids(values, limit: int = 10) -> str:
@@ -74,6 +76,25 @@ def _target_rf(snapshot: ClusterSnapshot) -> int:
 
 
 @check
+def missing_brokers(snap: ClusterSnapshot, t: Thresholds) -> list[Finding]:
+    # Metadata only lists live brokers; replicas still reference the ones that are down.
+    assigned = {r for p in snap.all_partitions() for r in p.replicas}
+    missing = assigned - set(snap.brokers)
+    if not missing:
+        return []
+    affected = sum(1 for p in snap.all_partitions() if missing & set(p.replicas))
+    return [Finding(
+        Severity.CRITICAL, "missing-brokers", "Brokers missing from the cluster",
+        f"brokers:{_ids(missing)}",
+        f"Broker(s) {_ids(missing)} hold partition replicas but are not registered in the "
+        f"cluster (down or unreachable). {affected} partition(s) are affected.",
+        "Check the broker process, its server.log and its connectivity to the controller "
+        "quorum. Restart it if it crashed; investigate disk and memory first if it keeps "
+        "crashing.",
+    )]
+
+
+@check
 def offline_partitions(snap: ClusterSnapshot, t: Thresholds) -> list[Finding]:
     offline = [p for p in snap.all_partitions() if p.is_offline]
     findings = []
@@ -93,6 +114,8 @@ def offline_partitions(snap: ClusterSnapshot, t: Thresholds) -> list[Finding]:
 def _below_min_isr(snap: ClusterSnapshot) -> list[PartitionInfo]:
     result = []
     for topic in snap.topics:
+        if topic.min_isr > topic.replication_factor:
+            continue  # a config error, reported once by min_isr_config
         for p in topic.partitions:
             if not p.is_offline and len(p.isr) < topic.min_isr:
                 result.append(p)

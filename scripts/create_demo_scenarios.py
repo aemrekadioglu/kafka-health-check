@@ -83,8 +83,9 @@ def main() -> None:
 
     create_topics(args.bootstrap_servers)
     produce(args.bootstrap_servers, "orders", 60_000)
-    # Leaves roughly 50k messages of lag on an inactive group.
+    # The group commits offsets and stops; new messages keep arriving, so lag builds up.
     consume(args.bootstrap_servers, "orders", "billing-service", 10_000)
+    produce(args.bootstrap_servers, "orders", 60_000)
 
 
 if __name__ == "__main__":

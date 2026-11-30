@@ -11,18 +11,32 @@ It catches the problems that usually show up during an incident: under-replicate
 topics that cannot survive a broker failure, risky broker settings, configuration drift between
 brokers, unbalanced leaders and consumer groups that are falling behind.
 
+Real output from the bundled demo cluster with one broker stopped:
+
 ```text
 Kafka Health Check: localhost:19092
-  3 brokers, 6 topics, 69 partitions, 1 consumer groups
-  Status: CRITICAL  CRITICAL=1  WARNING=3  INFO=2
+  2 brokers, 5 topics, 65 partitions, 1 consumer groups
+  Status: CRITICAL  CRITICAL=4  WARNING=6  INFO=3
 
+  [CRITICAL] Brokers missing from the cluster  (brokers:3)
+  [CRITICAL] Offline partitions (no leader)  (topic:payments)
   [CRITICAL] Partitions below min.insync.replicas  (topic:inventory)
+  [CRITICAL] min.insync.replicas is higher than RF  (topic:payments)
+  [WARNING ] Under-replicated partitions  (topic:__consumer_offsets)
+  [WARNING ] Under-replicated partitions  (topic:clickstream)
+  [WARNING ] Under-replicated partitions  (topic:orders)
   [WARNING ] Topic has no redundancy (RF=1)  (topic:payments)
-  ...
+  [WARNING ] min.insync.replicas equals RF  (topic:inventory)
+  [WARNING ] Unclean leader election enabled  (topic:clickstream)
+  [INFO    ] Partitions not led by their preferred replica  (cluster)
+  [INFO    ] Automatic topic creation enabled  (brokers:1, 2)
+  [INFO    ] Inactive consumer group with lag  (group:billing-service)
 ```
 
 Reports are written as **HTML** (to share with a team), **Markdown** (for tickets and wikis)
-and **JSON** (for automation).
+and **JSON** (for automation). See the full sample reports in [`examples/`](examples/).
+
+![HTML report](docs/report-screenshot.png)
 
 ## Why
 
@@ -38,6 +52,7 @@ and **JSON** (for automation).
 
 | Area | Check | Severity |
 |---|---|---|
+| Availability | Brokers that hold replicas but are down or unreachable | Critical |
 | Availability | Offline partitions (no leader) | Critical |
 | Availability | Partitions below `min.insync.replicas` (acks=all writes failing) | Critical |
 | Availability | Under-replicated partitions, with the lagging brokers named | Warning |

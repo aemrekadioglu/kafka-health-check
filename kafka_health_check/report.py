@@ -130,7 +130,9 @@ h1 { font-size:28px; margin:0 0 4px; } h2 { font-size:20px; margin:40px 0 12px; 
 table { border-collapse:collapse; width:100%; font-size:14px; }
 th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
 th { color:var(--muted); font-weight:600; }
-td.num { text-align:right; font-variant-numeric:tabular-nums; }
+.num { text-align:right; font-variant-numeric:tabular-nums; }
+table.kv th { width:240px; }
+.finding.CRITICAL, .finding.WARNING, .finding.INFO { color:var(--fg); }
 .finding { border:1px solid var(--border); border-left-width:4px; border-radius:8px; padding:14px 18px;
   margin:0 0 12px; background:var(--card); }
 .finding.CRITICAL { border-left-color:var(--crit); } .finding.WARNING { border-left-color:var(--warn); }
@@ -195,7 +197,7 @@ def to_html(snap: ClusterSnapshot, findings: list[Finding]) -> str:
 <h1>Kafka Health Check Report</h1>
 <p class="sub">{e(snap.bootstrap_servers)} · collected {e(snap.collected_at)} UTC</p>
 <div class="status">{"".join(pills)}</div>
-<h2>Cluster overview</h2><table><tbody>{overview}</tbody></table>
+<h2>Cluster overview</h2><table class="kv"><tbody>{overview}</tbody></table>
 <h2>Brokers</h2><table><thead><tr><th>Broker</th><th>Address</th>
 <th class="num">Partition leaders</th></tr></thead><tbody>{brokers}</tbody></table>
 <h2>Findings</h2>{items}
