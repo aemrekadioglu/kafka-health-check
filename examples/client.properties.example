@@ -1,0 +1,17 @@
+# Copy to client.properties and pass with --command-config.
+# Uses librdkafka property names (not the Java client's), see
+# https://github.com/confluentinc/librdkafka/blob/master/CONFIGURATION.md
+
+# SASL_SSL with SCRAM
+security.protocol=SASL_SSL
+sasl.mechanism=SCRAM-SHA-512
+sasl.username=healthcheck
+sasl.password=change-me
+ssl.ca.location=/etc/kafka/certs/ca.pem
+
+# Kerberos (GSSAPI) instead:
+# security.protocol=SASL_PLAINTEXT
+# sasl.mechanism=GSSAPI
+# sasl.kerberos.service.name=kafka
+# sasl.kerberos.principal=healthcheck@EXAMPLE.COM
+# sasl.kerberos.keytab=/etc/security/keytabs/healthcheck.keytab
