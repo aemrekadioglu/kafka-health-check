@@ -1,7 +1,7 @@
 # kafka-health-check
 
 [![CI](https://github.com/aemrekadioglu/kafka-health-check/actions/workflows/ci.yml/badge.svg)](https://github.com/aemrekadioglu/kafka-health-check/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 **A read-only health check for Apache Kafka clusters.** Point it at a cluster and get a

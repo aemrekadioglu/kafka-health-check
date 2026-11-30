@@ -7,7 +7,7 @@ name = "kafka-health-check"
 version = "0.1.0"
 description = "Read-only health check for Apache Kafka clusters with actionable Markdown/HTML/JSON reports."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "aemrekadioglu" }]
@@ -31,4 +31,4 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 110
-target-version = "py39"
+target-version = "py310"
